@@ -47,8 +47,8 @@ function tokenize(text: string): GedcomToken[] {
     const tag = match[3]
     let value = match[4] || ''
 
-    // Value might be a pointer reference like @I1@
-    const pointer = value.match(/^@[^@]+@$/)?.[0] || null
+    // Value might be a pointer reference like @I1@ (possibly with trailing spaces)
+    const pointer = value.trim().match(/^@[^@]+@$/)?.[0] || null
     if (pointer) value = ''
 
     records.push({ level, xref, tag, value, pointer })
@@ -103,9 +103,19 @@ function buildTree(tokens: GedcomToken[]): GedcomNode {
 // GEDCOM dates are uppercase ("10 JUL 1882"). Normalize to title case ("10 Jul 1882").
 function normalizeDate(date: string | null): string | null {
   if (!date) return null
-  return date.replace(/\b([A-Z]{3,})\b/g, (m) =>
+  const trimmed = date.trim()
+  if (!trimmed) return null
+  return trimmed.replace(/\b([A-Z]{3,})\b/g, (m) =>
     m.charAt(0) + m.slice(1).toLowerCase()
   )
+}
+
+function normalizePlace(place: string | null): string | null {
+  if (!place) return null
+  const trimmed = place.trim()
+  if (!trimmed) return null
+  const hasContent = trimmed.split(',').some((segment) => segment.trim().length > 0)
+  return hasContent ? trimmed : null
 }
 
 function findChild(node: GedcomNode, tag: string): GedcomNode | null {
@@ -132,19 +142,19 @@ function extractIndividuals(tree: GedcomNode): Map<string, Individual> {
 
     const birthNode = findChild(node, 'BIRT')
     const birthDate = birthNode ? normalizeDate(findChildValue(birthNode, 'DATE')) : null
-    const birthPlace = birthNode ? findChildValue(birthNode, 'PLAC') : null
+    const birthPlace = birthNode ? normalizePlace(findChildValue(birthNode, 'PLAC')) : null
 
     const deathNode = findChild(node, 'DEAT')
     const deathDate = deathNode ? normalizeDate(findChildValue(deathNode, 'DATE')) : null
-    const deathPlace = deathNode ? findChildValue(deathNode, 'PLAC') : null
+    const deathPlace = deathNode ? normalizePlace(findChildValue(deathNode, 'PLAC')) : null
 
-    const famcRefs = findAllChildren(node, 'FAMC').map((c) => c.pointer || c.value)
-    const famsRefs = findAllChildren(node, 'FAMS').map((c) => c.pointer || c.value)
+    const famcRefs = findAllChildren(node, 'FAMC').map((c) => (c.pointer || c.value).trim())
+    const famsRefs = findAllChildren(node, 'FAMS').map((c) => (c.pointer || c.value).trim())
 
-    const sex = findChildValue(node, 'SEX') || null
+    const sex = findChildValue(node, 'SEX')?.trim() || null
 
     const objeNode = findChild(node, 'OBJE')
-    const photo = objeNode ? findChildValue(objeNode, 'FILE') : null
+    const photo = objeNode ? findChildValue(objeNode, 'FILE')?.trim() || null : null
 
     individuals.set(id, {
       id,
@@ -171,10 +181,10 @@ function buildFamilyLinks(tree: GedcomNode, individuals: Map<string, Individual>
 
     const husbNode = findChild(node, 'HUSB')
     const wifeNode = findChild(node, 'WIFE')
-    const husbId = husbNode?.pointer || husbNode?.value || null
-    const wifeId = wifeNode?.pointer || wifeNode?.value || null
+    const husbId = (husbNode?.pointer || husbNode?.value)?.trim() || null
+    const wifeId = (wifeNode?.pointer || wifeNode?.value)?.trim() || null
     const childIds = findAllChildren(node, 'CHIL').map(
-      (c) => c.pointer || c.value
+      (c) => (c.pointer || c.value).trim()
     )
 
     // Link children to parents

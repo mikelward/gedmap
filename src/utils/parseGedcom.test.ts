@@ -705,4 +705,61 @@ describe('collectAll', () => {
     expect(withPlace).toHaveLength(0)
     expect(noPlace).toHaveLength(0)
   })
+
+  it('handles trailing whitespace on pointers and SEX lines', () => {
+    const gedcom = [
+      '0 @I1@ INDI',
+      '1 NAME Child /Test/',
+      '1 SEX M   ',
+      '1 BIRT',
+      '2 PLAC Sydney, Australia  ',
+      '1 FAMC @F1@  ',
+      '0 @I2@ INDI',
+      '1 NAME Father /Test/',
+      '1 SEX M  ',
+      '1 BIRT',
+      '2 PLAC Melbourne, Australia',
+      '1 FAMS @F1@ ',
+      '0 @F1@ FAM',
+      '1 HUSB @I2@  ',
+      '1 CHIL @I1@  ',
+      '0 TRLR',
+    ].join('\n')
+    const { individuals } = parseGedcomFile(gedcom)
+    const { withPlace } = collectAncestorsForRoot(individuals, '@I1@', 4)
+    const father = withPlace.find((a) => a.id === '@I2@')
+    expect(father).toBeDefined()
+    expect(father!.relationship).toBe('Father')
+  })
+
+  it('treats whitespace-only and comma-only PLAC values as no birth place', () => {
+    const gedcom = [
+      '0 @I1@ INDI',
+      '1 NAME Blank /Place/',
+      '1 BIRT',
+      '2 PLAC    ',
+      '0 @I2@ INDI',
+      '1 NAME Comma /Place/',
+      '1 BIRT',
+      '2 PLAC , , ,',
+      '0 TRLR',
+    ].join('\n')
+    const { individuals } = parseGedcomFile(gedcom)
+    const { withPlace, noPlace } = collectAll(individuals)
+    expect(withPlace).toHaveLength(0)
+    expect(noPlace.map((a) => a.id).sort()).toEqual(['@I1@', '@I2@'])
+  })
+
+  it('preserves trailing space on a parent line continued by CONC', () => {
+    const gedcom = [
+      '0 @I1@ INDI',
+      '1 NAME Jane /Doe/',
+      '1 BIRT',
+      '2 PLAC North ',
+      '3 CONC Testville, Testland',
+      '0 TRLR',
+    ].join('\n')
+    const { individuals } = parseGedcomFile(gedcom)
+    expect(individuals.get('@I1@')!.birthPlace).toBe('North Testville, Testland')
+  })
 })

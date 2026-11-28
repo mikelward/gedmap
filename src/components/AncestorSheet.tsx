@@ -140,7 +140,7 @@ export function DesktopPopup({ ancestor, position, onClose, onNavigate }: Deskto
 
   return (
     <div
-      className="absolute z-30 w-72 bg-white dark:bg-gray-900 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-800 p-5"
+      className="absolute z-30 w-72 max-h-[80vh] overflow-y-auto bg-white dark:bg-gray-900 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-800 p-5"
       style={style}
     >
       <button

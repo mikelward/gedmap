@@ -86,6 +86,7 @@ function App() {
         return
       }
 
+      setError(null)
       setState('loading')
       setGeocodeProgress({ done: 0, total: withPlace.length })
 
@@ -98,7 +99,8 @@ function App() {
       setState('map')
     } catch (err) {
       console.error('Failed to load all people:', err)
-      setState('map')
+      setError('Failed to load all people.')
+      setState('pick')
     }
   }, [])
 

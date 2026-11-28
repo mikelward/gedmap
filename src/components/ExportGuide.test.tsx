@@ -122,4 +122,15 @@ describe('ExportGuide', () => {
     fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
     expect(document.activeElement).toBe(lastSummary)
   })
+
+  it('keeps focus inside the dialog when parent re-renders with a new onClose callback', () => {
+    const { rerender } = render(<ExportGuide open={true} onClose={() => {}} />)
+    const dialog = screen.getByRole('dialog')
+    const firstSummary = dialog.querySelector('summary')!
+    firstSummary.focus()
+    expect(document.activeElement).toBe(firstSummary)
+
+    rerender(<ExportGuide open={true} onClose={() => {}} />)
+    expect(document.activeElement).toBe(firstSummary)
+  })
 })

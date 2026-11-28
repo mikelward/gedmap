@@ -12,8 +12,13 @@ const ThemeContext = createContext<ThemeContextValue>({ theme: 'dark', toggleThe
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('theme')
-      if (stored === 'dark' || stored === 'light') return stored
+      try {
+        const stored = localStorage.getItem('theme')
+        if (stored === 'dark' || stored === 'light') return stored
+      } catch (err) {
+        // Storage can be blocked in private/sandboxed contexts; fall back to system preference.
+        console.debug('[theme] localStorage read unavailable:', err)
+      }
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     }
     return 'dark'
@@ -26,7 +31,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } else {
       root.classList.remove('dark')
     }
-    localStorage.setItem('theme', theme)
+    try {
+      localStorage.setItem('theme', theme)
+    } catch (err) {
+      // Storage can be blocked or full; keep theme in memory for this session.
+      console.debug('[theme] localStorage write unavailable:', err)
+    }
   }, [theme])
 
   const toggleTheme = useCallback(() => {

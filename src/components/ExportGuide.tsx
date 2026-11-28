@@ -64,6 +64,10 @@ interface ExportGuideProps {
 
 export default function ExportGuide({ open, onClose }: ExportGuideProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!open) return
@@ -74,7 +78,7 @@ export default function ExportGuide({ open, onClose }: ExportGuideProps) {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose()
+        onCloseRef.current()
         return
       }
       if (e.key !== 'Tab') return
@@ -107,7 +111,7 @@ export default function ExportGuide({ open, onClose }: ExportGuideProps) {
       document.removeEventListener('keydown', onKeyDown)
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 

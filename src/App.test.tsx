@@ -10,9 +10,14 @@ vi.mock('./utils/geocode', () => ({
 const mockedGeocodeAncestors = vi.mocked(geocodeAncestors)
 
 // MapView pulls in mapbox-gl, which jsdom can't run — stub it with just
-// the "View as…" action the tests need.
+// the actions the tests need.
 vi.mock('./components/MapView', () => ({
-  default: ({ onViewAs }: { onViewAs: () => void }) => <button onClick={onViewAs}>Back to picker</button>,
+  default: ({ onViewAs, onViewAll }: { onViewAs: () => void; onViewAll: () => void }) => (
+    <div>
+      <button onClick={onViewAs}>Back to picker</button>
+      <button onClick={onViewAll}>View all</button>
+    </div>
+  ),
 }))
 
 const GEDCOM = `0 @I1@ INDI
@@ -54,6 +59,19 @@ describe('App', () => {
     fireEvent.click(await screen.findByText('John Smith'))
 
     expect(await screen.findByText('Failed to load ancestors.')).toBeInTheDocument()
+  })
+
+  it('shows an error when View all fails', async () => {
+    mockedGeocodeAncestors
+      .mockResolvedValueOnce({ geocoded: [], geocodeFailed: [], geocodeUnavailable: [] })
+      .mockRejectedValueOnce(new Error('network down'))
+    const { container } = render(<App />)
+
+    uploadGedcom(container)
+    fireEvent.click(await screen.findByText('John Smith'))
+    fireEvent.click(await screen.findByText('View all'))
+
+    expect(await screen.findByText('Failed to load all people.')).toBeInTheDocument()
   })
 
   it('does not show a stale error in the picker after a successful retry', async () => {

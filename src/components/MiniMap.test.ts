@@ -83,4 +83,10 @@ describe('MiniMap Mercator projection', () => {
     expect(sydneyX).toBeGreaterThan(W * 0.8) // far right
     expect(sydneyY).toBeGreaterThan(H / 2) // in lower half
   })
+
+  it('clamps ±90 degree latitudes to finite Web Mercator coordinates', async () => {
+    const { latToY: realLatToY } = await import('./MiniMap')
+    expect(Number.isFinite(realLatToY(90, W, H))).toBe(true)
+    expect(Number.isFinite(realLatToY(-90, W, H))).toBe(true)
+  })
 })

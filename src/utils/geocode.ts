@@ -198,7 +198,7 @@ async function awaitRateLimitGate(): Promise<void> {
  */
 function retryAfterMs(res: Response): number {
   const header = res.headers?.get?.('Retry-After')
-  const seconds = header === null || header === undefined ? NaN : Number(header)
+  const seconds = header === null || header === undefined || header.trim() === '' ? NaN : Number(header)
   if (!Number.isFinite(seconds) || seconds < 0) return retryDelayMs
   return Math.min(seconds * 1000, RATE_LIMIT_RETRY_CAP_MS)
 }
@@ -516,10 +516,13 @@ export async function geocodeAncestors<T extends { birthPlace: string | null }>(
         // it as the allowance being gone, which is the remedy that differs.
         // Provisional, though: this is the one latch reached by *inference*
         // rather than from a response that says so, and a lookup already in
-        // flight can still come back 2xx and disprove it.
-        latched ??= 'quota'
-        latchedFromRateLimit = true
-        unavailableReason = 'quota'
+        // flight can still come back 2xx and disprove it. Never overwrite an
+        // already-latched terminal reason (e.g. `auth` or `unconfigured`).
+        if (!latched) {
+          latched = 'quota'
+          latchedFromRateLimit = true
+          unavailableReason = 'quota'
+        }
         return
       }
     }
@@ -546,7 +549,8 @@ export async function geocodeAncestors<T extends { birthPlace: string | null }>(
       deferredByLatch.push(ancestor)
     } else {
       const fromCache = ancestor.birthPlace ? isCached(ancestor.birthPlace) : false
-      const wentToNetwork = Boolean(ancestor.birthPlace) && !fromCache
+      const hasQueryParts = ancestor.birthPlace ? splitPlace(ancestor.birthPlace).parts.length > 0 : false
+      const wentToNetwork = hasQueryParts && !fromCache
       try {
         const coords = ancestor.birthPlace ? await geocodePlace(ancestor.birthPlace, noteUnavailable) : null
         // Reaching here at all means a live lookup completed normally, so we

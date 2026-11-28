@@ -121,6 +121,7 @@ interface MapViewProps {
 
 export default function MapView({ ancestors, unmapped, onViewAs, onViewAll }: MapViewProps) {
   const mapRef = useRef<MapRef | null>(null)
+  const [mapLoaded, setMapLoaded] = useState(false)
   const [selected, setSelected] = useState<MaybeGeocoded | null>(null)
   const [popupPos, setPopupPos] = useState<PopupPosition | null>(null)
   const isMobile = useIsMobile()
@@ -160,11 +161,12 @@ export default function MapView({ ancestors, unmapped, onViewAs, onViewAll }: Ma
     for (const group of groups.values()) {
       const offsetStart = -((group.length - 1) / 2) * STEP_LAT
       group.forEach((a, i) => {
+        const stackedLat = Math.max(-85, Math.min(85, a.lat + offsetStart + i * STEP_LAT))
         features.push({
           type: 'Feature',
           geometry: {
             type: 'Point',
-            coordinates: [a.lng, a.lat + offsetStart + i * STEP_LAT],
+            coordinates: [a.lng, stackedLat],
           },
           properties: { id: a.id, name: a.name },
         })
@@ -180,12 +182,20 @@ export default function MapView({ ancestors, unmapped, onViewAs, onViewAll }: Ma
     if (root) {
       return { center: { longitude: root.lng, latitude: root.lat, zoom: 5 } }
     }
-    const lngs = ancestors.map((a) => a.lng)
-    const lats = ancestors.map((a) => a.lat)
+    let minLng = Infinity
+    let maxLng = -Infinity
+    let minLat = Infinity
+    let maxLat = -Infinity
+    for (const a of ancestors) {
+      if (a.lng < minLng) minLng = a.lng
+      if (a.lng > maxLng) maxLng = a.lng
+      if (a.lat < minLat) minLat = a.lat
+      if (a.lat > maxLat) maxLat = a.lat
+    }
     return {
       bounds: [
-        [Math.min(...lngs) - 2, Math.min(...lats) - 2],
-        [Math.max(...lngs) + 2, Math.max(...lats) + 2],
+        [Math.max(-180, minLng - 2), Math.max(-85, minLat - 2)],
+        [Math.min(180, maxLng + 2), Math.min(85, maxLat + 2)],
       ],
     }
   }, [ancestors])
@@ -202,6 +212,7 @@ export default function MapView({ ancestors, unmapped, onViewAs, onViewAll }: Ma
       const ancestor = ancestorLookup.get(id)
       if (!ancestor) return
       setSelected(ancestor)
+      setPopupPos(null)
       if (ancestor.lat != null && ancestor.lng != null) {
         flyTo(ancestor.lng, ancestor.lat)
       }
@@ -241,7 +252,7 @@ export default function MapView({ ancestors, unmapped, onViewAs, onViewAll }: Ma
         const ancestor = id != null ? ancestorLookup.get(id) : undefined
         if (ancestor && ancestor.lat != null && ancestor.lng != null) {
           setSelected(ancestor)
-          setPopupPos({ x: e.point.x, y: e.point.y })
+          setPopupPos(null)
           flyTo(ancestor.lng, ancestor.lat)
         }
         return
@@ -316,6 +327,7 @@ export default function MapView({ ancestors, unmapped, onViewAs, onViewAll }: Ma
         style={{ width: '100%', height: '100%' }}
         mapStyle={mapStyle}
         mapboxAccessToken={MAPBOX_TOKEN}
+        onLoad={() => setMapLoaded(true)}
         onClick={handleClick}
         interactiveLayerIds={['clusters', 'unclustered-point']}
         cursor="pointer"
@@ -335,7 +347,7 @@ export default function MapView({ ancestors, unmapped, onViewAs, onViewAll }: Ma
         </Source>
       </MapGL>
 
-      <MiniMap ancestors={ancestors} mapRef={mapRef} isMobile={isMobile} />
+      <MiniMap ancestors={ancestors} mapRef={mapRef} isMobile={isMobile} mapLoaded={mapLoaded} />
 
       {isMobile ? (
         <MobileSheet

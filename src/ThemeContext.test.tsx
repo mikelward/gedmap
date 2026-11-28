@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { ThemeProvider, useTheme } from './ThemeContext'
 
@@ -76,5 +76,27 @@ describe('ThemeContext', () => {
 
     fireEvent.click(screen.getByText('Toggle'))
     expect(document.documentElement.classList.contains('dark')).toBe(false)
+  })
+
+  it('renders and toggles when localStorage throws', () => {
+    const getSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    const setSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'QuotaExceededError')
+    })
+    try {
+      render(
+        <ThemeProvider>
+          <ThemeDisplay />
+        </ThemeProvider>
+      )
+      expect(screen.getByTestId('theme').textContent).toBe('dark')
+      fireEvent.click(screen.getByText('Toggle'))
+      expect(screen.getByTestId('theme').textContent).toBe('light')
+    } finally {
+      getSpy.mockRestore()
+      setSpy.mockRestore()
+    }
   })
 })

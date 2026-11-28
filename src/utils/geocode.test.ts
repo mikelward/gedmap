@@ -1255,4 +1255,86 @@ describe('geocoder unavailability', () => {
       }
     )
   )
+
+  it(
+    'does not overwrite an auth latch with quota when 429s also arrive',
+    (() => {
+      let releaseOk!: () => void
+      const okReady = new Promise<void>((resolve) => {
+        releaseOk = resolve
+      })
+      let sawAuth = false
+      let rateLimitRetriesDone = 0
+      const maybeRelease = () => {
+        // Each 429 ancestor retries once (2 requests each × 3 ancestors = 6).
+        if (sawAuth && rateLimitRetriesDone >= 6) releaseOk()
+      }
+      return withFetch(
+        async (url?: unknown) => {
+          const q = new URL(String(url)).searchParams.get('q') ?? ''
+          if (q.startsWith('AuthFail')) {
+            sawAuth = true
+            maybeRelease()
+            return res(401)
+          }
+          if (q.startsWith('OkSlow')) {
+            await okReady
+            return res(200, {
+              items: [
+                {
+                  title: 'OkSlow',
+                  position: { lat: 1, lng: 2 },
+                  resultType: 'locality',
+                  address: { countryName: 'Testland' },
+                },
+              ],
+            })
+          }
+          rateLimitRetriesDone++
+          maybeRelease()
+          return res(429)
+        },
+        async () => {
+          const people = [
+            person('a', 'AuthFail'),
+            person('r1', 'RateLim1'),
+            person('r2', 'RateLim2'),
+            person('r3', 'RateLim3'),
+            person('ok', 'OkSlow'),
+            person('tail', 'TailAfterAuth'),
+          ]
+          const { unavailableReason, geocodeUnavailable } = await geocodeAncestors(
+            people,
+            () => {},
+            { concurrency: 5 }
+          )
+          expect(unavailableReason).toBe('auth')
+          expect(geocodeUnavailable.map((p) => p.id)).toContain('tail')
+        }
+      )
+    })()
+  )
+
+  it(
+    'does not treat a comma-only place as live network evidence that lifts a quota latch',
+    withFetch(
+      async () => res(429),
+      async () => {
+        const people = [
+          person('r1', 'QuotaOnly1'),
+          person('r2', 'QuotaOnly2'),
+          person('r3', 'QuotaOnly3'),
+          person('blank', ', ,'),
+          person('tail', 'QuotaTail'),
+        ]
+        const { unavailableReason, geocodeUnavailable } = await geocodeAncestors(
+          people,
+          () => {},
+          { concurrency: 1 }
+        )
+        expect(unavailableReason).toBe('quota')
+        expect(geocodeUnavailable.map((p) => p.id)).toContain('tail')
+      }
+    )
+  )
 })

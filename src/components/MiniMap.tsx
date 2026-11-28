@@ -28,8 +28,9 @@ interface ViewportBounds {
 function lngToX(lng: number, w: number): number {
   return ((lng + 180) / 360) * w
 }
-function latToY(lat: number, w: number, h: number): number {
-  const latRad = (lat * Math.PI) / 180
+export function latToY(lat: number, w: number, h: number): number {
+  const clamped = Math.max(-85, Math.min(85, lat))
+  const latRad = (clamped * Math.PI) / 180
   const mercN = Math.log(Math.tan(Math.PI / 4 + latRad / 2))
   return h / 2 - (w * mercN) / (2 * Math.PI)
 }
@@ -45,9 +46,10 @@ interface MiniMapProps {
   ancestors: GeocodedAncestor[]
   mapRef: RefObject<MapRef | null>
   isMobile: boolean
+  mapLoaded?: boolean
 }
 
-export default function MiniMap({ ancestors, mapRef, isMobile }: MiniMapProps) {
+export default function MiniMap({ ancestors, mapRef, isMobile, mapLoaded = false }: MiniMapProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [viewport, setViewport] = useState<ViewportBounds | null>(null)
   const [expanded, setExpanded] = useState(false)
@@ -83,7 +85,7 @@ export default function MiniMap({ ancestors, mapRef, isMobile }: MiniMapProps) {
       map.off('moveend', update)
       map.off('load', update)
     }
-  }, [mapRef])
+  }, [mapRef, mapLoaded])
 
   // Draw on canvas
   useEffect(() => {

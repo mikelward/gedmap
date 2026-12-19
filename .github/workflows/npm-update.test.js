@@ -93,7 +93,7 @@ describe("npm-update caller", () => {
   it("owns the schedule and the manual trigger", () => {
     // The reusable workflow is workflow_call only -- it cannot schedule
     // itself, so this repo's caller has to.
-    expect(caller).toMatch(/^\s*- cron: '17 6 \* \* 6'/m);
+    expect(caller).toMatch(/^\s*- cron: '17 6 \* \* \*'/m);
     expect(caller).toMatch(/^\s*workflow_dispatch:/m);
   });
 });

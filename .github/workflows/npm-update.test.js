@@ -39,6 +39,8 @@ describe("npm-update caller", () => {
     expect(caller).toContain("contents: write");
     expect(caller).toContain("pull-requests: write");
     expect(caller).toContain("actions: write");
+    // The hub's report job opens an issue when a run fails.
+    expect(caller).toContain("issues: write");
   });
 
   it("names zizmor.yml among the workflows the hub must dispatch", () => {

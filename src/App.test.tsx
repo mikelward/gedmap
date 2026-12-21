@@ -30,7 +30,7 @@ const GEDCOM = `0 @I1@ INDI
 
 function uploadGedcom(container: HTMLElement) {
   const file = new File([GEDCOM], 'family.ged', { type: 'text/plain' })
-  file.text = () => Promise.resolve(GEDCOM)
+  file.arrayBuffer = () => Promise.resolve(new TextEncoder().encode(GEDCOM).buffer)
   const input = container.querySelector('input[type="file"]')!
   fireEvent.change(input, { target: { files: [file] } })
 }

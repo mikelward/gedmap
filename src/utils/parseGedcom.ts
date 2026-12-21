@@ -70,14 +70,19 @@ function buildTree(tokens: GedcomToken[]): GedcomNode {
       children: [],
     }
 
+    // A line that skips levels ("0 INDI" then "2 PLAC") attaches to the
+    // deepest open node. Clamp its level to that depth rather than trusting
+    // the number: growing the stack to a corrupt level like 50000000 froze
+    // the tab while the next line popped it back down one slot at a time,
+    // and anything past 2^32 threw "Invalid array length" and lost the file.
+    const level = Math.min(token.level, stack.length - 1)
+
     // Pop stack until we find the parent level
-    while (stack.length > token.level + 1) {
+    while (stack.length > level + 1) {
       stack.pop()
     }
 
     const parent = stack[stack.length - 1]
-    // A line that skips levels leaves holes in the stack; drop lines whose
-    // parent slot is one of those holes rather than crashing on the file.
     if (!parent) continue
 
     // Handle CONC (concatenation) and CONT (continuation)
@@ -92,9 +97,9 @@ function buildTree(tokens: GedcomToken[]): GedcomNode {
     }
 
     parent.children.push(node)
-    stack[token.level + 1] = node
+    stack[level + 1] = node
     // Truncate stack
-    stack.length = token.level + 2
+    stack.length = level + 2
   }
 
   return root

@@ -98,7 +98,7 @@ Stack-based: maintain a stack of nodes indexed by level. Each new node is added 
 
 **CONC/CONT handling:** These tags append to the *parent* node's value (not a sibling). CONT adds a newline; CONC concatenates directly.
 
-**Encoding:** UTF-8, UTF-16 ("UNICODE"), Windows-1252 ("ANSI") and Mac Roman files all read correctly. ANSEL files open, but accented letters in them are wrong.
+**Encoding:** UTF-8, UTF-16 ("UNICODE"), Windows-1252 ("ANSI"), Mac Roman and ANSEL files all read correctly.
 
 ### Root Person Selection
 

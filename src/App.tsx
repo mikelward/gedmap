@@ -3,6 +3,7 @@ import UploadScreen from './components/UploadScreen'
 import PersonPicker from './components/PersonPicker'
 import LoadingScreen from './components/LoadingScreen'
 import MapView from './components/MapView'
+import { decodeGedcom } from './utils/decodeGedcom'
 import { parseGedcomFile, collectAncestorsForRoot, collectAll } from './utils/parseGedcom'
 import { geocodeAncestors } from './utils/geocode'
 import type { GeocodedAncestor, ParsedGedcom, UnmappedAncestors } from './types'
@@ -44,7 +45,7 @@ function App() {
 
   const handleFileUpload = useCallback(async (file: File) => {
     try {
-      const text = await file.text()
+      const text = decodeGedcom(new Uint8Array(await file.arrayBuffer()))
       const parsed = parseGedcomFile(text)
       parsedRef.current = parsed
 

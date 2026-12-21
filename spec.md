@@ -47,6 +47,7 @@ src/
 │   ├── AncestorSidebar.tsx    # Searchable ancestor list panel
 │   └── StatsOverlay.tsx       # "X ancestors across Y countries"
 └── utils/
+    ├── decodeGedcom.ts        # File bytes to text, for older encodings
     ├── parseGedcom.ts         # GEDCOM tokenizer, tree builder, ancestor filter
     └── geocode.ts             # HERE geocoding with in-memory cache
 ```
@@ -96,6 +97,8 @@ Pointer values (matching `^@[^@]+@$`) are stored separately from string values.
 Stack-based: maintain a stack of nodes indexed by level. Each new node is added as a child of `stack[level]`.
 
 **CONC/CONT handling:** These tags append to the *parent* node's value (not a sibling). CONT adds a newline; CONC concatenates directly.
+
+**Encoding:** UTF-8, UTF-16 ("UNICODE"), Windows-1252 ("ANSI") and Mac Roman files all read correctly. ANSEL files open, but accented letters in them are wrong.
 
 ### Root Person Selection
 

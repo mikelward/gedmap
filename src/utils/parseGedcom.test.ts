@@ -283,6 +283,39 @@ this is not a valid GEDCOM line
     expect(individuals.get('@I1@')!.name).toBe('John Smith')
   })
 
+  it('keeps parsing past a corrupt, enormous level number', () => {
+    // One bad line used to size the parser stack to its level: past 2^32 that
+    // threw and lost the whole file, and a level in the tens of millions
+    // froze the tab for seconds while the next record unwound it.
+    for (const level of ['99999999999', '50000000']) {
+      const gedcom = `
+0 @I1@ INDI
+1 NAME Testy /McFixture/
+${level} JUNK x
+0 @I2@ INDI
+1 NAME Placeholder /Person/
+1 BIRT
+2 PLAC Nowhere, Testland
+0 TRLR
+`
+      const { individuals } = parseGedcomFile(gedcom)
+      expect(individuals.get('@I1@')!.name).toBe('Testy McFixture')
+      expect(individuals.get('@I2@')!.birthPlace).toBe('Nowhere, Testland')
+    }
+  })
+
+  it('attaches a level-skipping line to the deepest open record', () => {
+    const gedcom = `
+0 @I1@ INDI
+1 NAME Testy /McFixture/
+1 BIRT
+3 PLAC Nowhere, Testland
+0 TRLR
+`
+    const { individuals } = parseGedcomFile(gedcom)
+    expect(individuals.get('@I1@')!.birthPlace).toBe('Nowhere, Testland')
+  })
+
   it('handles individuals with missing optional fields', () => {
     const gedcom = `
 0 @I1@ INDI

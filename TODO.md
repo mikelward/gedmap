@@ -105,9 +105,8 @@ pull request that installed these files.
 
 ## File encodings
 
-- [ ] Read ANSEL files (GEDCOM 5.5's own encoding) correctly. It puts accents
-      before their letter, so it needs its own table; until then accented
-      names and places in those files are wrong (`src/utils/decodeGedcom.ts`).
+- [x] Read ANSEL files (GEDCOM 5.5's own encoding) correctly
+      (`src/utils/decodeAnsel.ts`).
 
 ## CI
 

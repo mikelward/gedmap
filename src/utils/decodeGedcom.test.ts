@@ -35,4 +35,34 @@ describe('decodeGedcom', () => {
     const bytes = latin1('0 HEAD\n1 CHAR MACINTOSH\n0 @I1@ INDI\n1 NAME Zo\x8e /Example/\n')
     expect(decodeGedcom(bytes)).toContain('Zoé /Example/')
   })
+
+  // Accents come before their letter: é is acute (E2) then e.
+  const ansel = (lines: string) => latin1(`0 HEAD\r\n1 CHAR ANSEL\r\n0 @I1@ INDI\r\n${lines}\r\n0 TRLR\r\n`)
+
+  it('reads names and places in ANSEL', () => {
+    const { individuals } = parseGedcomFile(
+      decodeGedcom(ansel('1 NAME Zo\xe2e /Ex\xe8ample/\r\n1 BIRT\r\n2 PLAC \xa1\xe2od\xe2z, Besan\xf0con'))
+    )
+    const [person] = individuals.values()
+    expect(person.name).toBe('Zoé Exämple')
+    expect(person.birthPlace).toBe('Łódź, Besançon')
+  })
+
+  it('reads two ANSEL accents on one letter', () => {
+    expect(decodeGedcom(ansel('1 NAME Nguy\xe3\xe4en /Example/'))).toContain('Nguyễn /Example/')
+  })
+
+  it('reads the ANSEL slash accent', () => {
+    expect(decodeGedcom(ansel('1 NAME J\xfcorn /Example/'))).toContain('Jo\u0338rn /Example/')
+  })
+
+  it('keeps every ANSEL line when an accent has no letter after it', () => {
+    const { individuals } = parseGedcomFile(decodeGedcom(ansel('1 NAME Zoe /Example\xe2\r\n1 BIRT\r\n2 PLAC Anytown')))
+    const [person] = individuals.values()
+    expect(person.birthPlace).toBe('Anytown')
+  })
+
+  it('reads an ANSEL file that is really UTF-8 as UTF-8', () => {
+    expect(decodeGedcom(new TextEncoder().encode(gedcom('ANSEL')))).toContain('Zoé /Exämple/')
+  })
 })

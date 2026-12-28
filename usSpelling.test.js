@@ -38,6 +38,7 @@ const uk = nspell(gb);
 // false positive can hide.
 const ALLOW = new Set([
   'prev', // the identifier abbreviation; dictionary-en-gb lists it as a word
+  'cancelled', // GitHub Actions' `cancelled()` function, which can't be respelled
 ]);
 
 const SKIP = new Set([

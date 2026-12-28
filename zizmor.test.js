@@ -109,11 +109,13 @@ describe('zizmor policy', () => {
   it("excuses this repository's own privileged triggers, nothing else", () => {
     // codex-review.yml and codex-review-check.yml both carry
     // pull_request_target deliberately and neither checks out or executes
-    // pull request code with the elevated token. Compared whole, so a new
-    // workflow reaching for pull_request_target is still flagged.
+    // pull request code with the elevated token. ci.yml does run it, in jobs
+    // that hold no secret (lanes-publishing.test.js). Compared whole, so a
+    // new workflow reaching for pull_request_target is still flagged.
     expect(ignoredUnder('dangerous-triggers')).toEqual([
       'codex-review.yml',
       'codex-review-check.yml',
+      'ci.yml',
     ]);
   });
 

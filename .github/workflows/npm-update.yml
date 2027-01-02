@@ -32,6 +32,11 @@ jobs:
       # always dispatches; zizmor.yml is this repository's own and has to be
       # named here.
       dispatch-workflows: zizmor.yml
+      # Take a breaking step in an indirect dependency when the package that
+      # depends on it has a new release requiring it; the PR body lists each.
+      # gedmap pilots this for the fleet. `.npmrc`'s min-release-age applies
+      # to these versions as to any other.
+      accept-required-majors: true
     # `inherit`, not a `secrets:` block naming NPM_UPDATE_PAT: the publish
     # job reads the credential from this repository's `npm-update`
     # environment, and an environment secret reaches a called workflow no

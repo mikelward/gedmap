@@ -92,6 +92,13 @@ describe("npm-update caller", () => {
     expect(caller).not.toContain("NPM_UPDATE_PAT }}");
   });
 
+  it("takes the indirect breaking steps a dependency's new release requires", () => {
+    // Without it a Radix or cacheable release that moves its own helper
+    // across a major is held back until someone takes it by hand, and the
+    // run fails when that is all there was to update.
+    expect(caller).toMatch(/^ {6}accept-required-majors: true$/m);
+  });
+
   it("owns the schedule and the manual trigger", () => {
     // The reusable workflow is workflow_call only -- it cannot schedule
     // itself, so this repo's caller has to.
